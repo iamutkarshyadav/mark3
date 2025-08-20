@@ -26,7 +26,11 @@ export default function Home() {
     // Check if user is logged in
     const getUser = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser()
+        const { data: { user }, error } = await supabase.auth.getUser()
+        console.log('Current user:', user)
+        if (error) {
+          console.error('Auth error:', error)
+        }
         setUser(user)
       } catch (error) {
         console.error('Auth error:', error)
@@ -39,7 +43,9 @@ export default function Home() {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Auth state changed:', event, session?.user)
       setUser(session?.user ?? null)
+      setLoading(false)
     })
 
     return () => subscription.unsubscribe()
