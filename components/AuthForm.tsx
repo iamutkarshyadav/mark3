@@ -46,20 +46,28 @@ export default function AuthForm() {
         })
 
         if (error) {
+          console.error('Login error:', error)
           // Handle specific auth errors
           if (error.message.includes('Invalid login credentials')) {
-            setError('Invalid email or password. Please check your credentials and try again.')
+            setError('❌ Invalid email or password. Please check your credentials and try again.')
+          } else if (error.message.includes('Email not confirmed')) {
+            setError('❌ Please check your email and click the confirmation link before signing in.')
+          } else if (error.message.includes('Too many requests')) {
+            setError('❌ Too many login attempts. Please wait a few minutes and try again.')
           } else {
-            setError(error.message)
+            setError(`❌ ${error.message}`)
           }
           return
         }
 
-        if (data.user) {
+        if (data.user && data.session) {
+          console.log('Login successful for user:', data.user.email)
           setMessage('✅ Login successful! Welcome back!')
           // Clear form
           setFormData({ email: '', password: '', username: '' })
           // The auth state change will be handled by the parent component
+        } else {
+          setError('❌ Login failed. Please try again.')
         }
       } else {
         // Handle signup validation
