@@ -10,6 +10,7 @@ export default function Home() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [supabaseConfigured, setSupabaseConfigured] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
 
   useEffect(() => {
     // Check if Supabase is properly configured
@@ -23,32 +24,67 @@ export default function Home() {
       return
     }
 
-    // Check if user is logged in
-    const getUser = async () => {
+    // Initialize auth state
+    const initializeAuth = async () => {
       try {
-        const { data: { user }, error } = await supabase.auth.getUser()
-        console.log('Current user:', user)
-        if (error) {
-          console.error('Auth error:', error)
+        // First, get the current session
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+
+        if (sessionError) {
+          console.warn('Session error:', sessionError.message)
+          // Don't throw error for missing session, it's normal for logged out users
+          if (!sessionError.message.includes('session_missing') &&
+              !sessionError.message.includes('Auth session missing')) {
+            setAuthError(sessionError.message)
+          }
         }
-        setUser(user)
-      } catch (error) {
-        console.error('Auth error:', error)
+
+        // If we have a session, the user is logged in
+        if (session?.user) {
+          console.log('Found existing session for user:', session.user.email)
+          setUser(session.user)
+        } else {
+          console.log('No active session found')
+          setUser(null)
+        }
+      } catch (error: any) {
+        console.error('Auth initialization error:', error)
+        // Only set auth error for unexpected errors
+        if (!error.message?.includes('session_missing') &&
+            !error.message?.includes('Auth session missing')) {
+          setAuthError(error.message || 'Authentication error')
+        }
+        setUser(null)
       } finally {
         setLoading(false)
       }
     }
 
-    getUser()
+    initializeAuth()
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('Auth state changed:', event, session?.user)
-      setUser(session?.user ?? null)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('Auth state changed:', event, session?.user?.email || 'no user')
+
+      if (event === 'SIGNED_IN' && session?.user) {
+        console.log('User signed in:', session.user.email)
+        setUser(session.user)
+        setAuthError(null)
+      } else if (event === 'SIGNED_OUT') {
+        console.log('User signed out')
+        setUser(null)
+        setAuthError(null)
+      } else if (event === 'TOKEN_REFRESHED' && session?.user) {
+        console.log('Token refreshed for user:', session.user.email)
+        setUser(session.user)
+      }
+
       setLoading(false)
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      subscription.unsubscribe()
+    }
   }, [])
 
   if (loading) {
