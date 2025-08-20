@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import { validateSignupData } from '@/lib/validators'
 
 interface FormData {
   email: string
@@ -36,28 +38,56 @@ export default function AuthForm() {
     setMessage('')
 
     try {
-      const endpoint = isLogin ? '/api/auth/login' : '/api/auth/signup'
-      const body = isLogin
-        ? { email: formData.email, password: formData.password }
-        : formData
+      if (isLogin) {
+        // Handle login with Supabase client
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: formData.email,
+          password: formData.password
+        })
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      })
+        if (error) {
+          setError(error.message)
+          return
+        }
 
-      const data = await response.json()
+        setMessage('Login successful! Redirecting...')
+        // The auth state change will be handled by the parent component
+      } else {
+        // Handle signup validation
+        const validation = validateSignupData(formData.email, formData.password, formData.username)
+        if (!validation.isValid) {
+          setError(validation.errors.join(', '))
+          return
+        }
 
-      if (!response.ok) {
-        setError(data.error || 'Authentication failed')
-        return
-      }
+        // Check if username is already taken
+        const { data: existingUser } = await supabase
+          .from('users')
+          .select('username')
+          .eq('username', formData.username)
+          .single()
 
-      setMessage(data.message)
-      if (!isLogin) {
+        if (existingUser) {
+          setError('Username already taken')
+          return
+        }
+
+        // Sign up with Supabase client
+        const { data, error } = await supabase.auth.signUp({
+          email: formData.email,
+          password: formData.password,
+          options: {
+            data: {
+              username: formData.username
+            }
+          }
+        })
+
+        if (error) {
+          setError(error.message)
+          return
+        }
+
         setMessage('Account created! Please check your email to verify your account.')
       }
     } catch (err) {
