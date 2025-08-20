@@ -21,13 +21,23 @@ export default function AuthForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Check if Supabase is configured
+    const isConfigured = process.env.NEXT_PUBLIC_SUPABASE_URL &&
+                        process.env.NEXT_PUBLIC_SUPABASE_URL !== 'https://placeholder.supabase.co'
+
+    if (!isConfigured) {
+      setError('Supabase is not configured. Please set up your database connection first.')
+      return
+    }
+
     setLoading(true)
     setError('')
     setMessage('')
 
     try {
       const endpoint = isLogin ? '/api/auth/login' : '/api/auth/signup'
-      const body = isLogin 
+      const body = isLogin
         ? { email: formData.email, password: formData.password }
         : formData
 
