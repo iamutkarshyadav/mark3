@@ -46,12 +46,21 @@ export default function AuthForm() {
         })
 
         if (error) {
-          setError(error.message)
+          // Handle specific auth errors
+          if (error.message.includes('Invalid login credentials')) {
+            setError('Invalid email or password. Please check your credentials and try again.')
+          } else {
+            setError(error.message)
+          }
           return
         }
 
-        setMessage('Login successful! Redirecting...')
-        // The auth state change will be handled by the parent component
+        if (data.user) {
+          setMessage('✅ Login successful! Welcome back!')
+          // Clear form
+          setFormData({ email: '', password: '', username: '' })
+          // The auth state change will be handled by the parent component
+        }
       } else {
         // Handle signup validation
         const validation = validateSignupData(formData.email, formData.password, formData.username)
@@ -60,38 +69,28 @@ export default function AuthForm() {
           return
         }
 
-        // Check if username is already taken
-        const { data: existingUser } = await supabase
-          .from('users')
-          .select('username')
-          .eq('username', formData.username)
-          .single()
-
-        if (existingUser) {
-          setError('Username already taken')
-          return
-        }
-
-        // Sign up with Supabase client
-        const { data, error } = await supabase.auth.signUp({
-          email: formData.email,
-          password: formData.password,
-          options: {
-            data: {
-              username: formData.username
-            }
-          }
+        // For signup, we'll use the API endpoint to handle username checking and profile creation
+        const response = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(formData),
         })
 
-        if (error) {
-          setError(error.message)
+        const data = await response.json()
+
+        if (!response.ok) {
+          setError(data.error || 'Signup failed')
           return
         }
 
-        setMessage('Account created! Please check your email to verify your account.')
+        setMessage('✅ Account created! Please check your email to verify your account.')
+        setFormData({ email: '', password: '', username: '' })
       }
     } catch (err) {
-      setError('Network error. Please try again.')
+      console.error('Auth error:', err)
+      setError('❌ Network error. Please check your connection and try again.')
     } finally {
       setLoading(false)
     }
