@@ -89,8 +89,31 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Loading authentication...</div>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="text-xl text-gray-700">Loading authentication...</div>
+          <div className="text-sm text-gray-500 mt-2">Initializing Supabase session</div>
+        </div>
+      </div>
+    )
+  }
+
+  // Show auth error if there's a critical authentication issue
+  if (authError && supabaseConfigured) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="max-w-md bg-white rounded-lg shadow-lg p-6 text-center">
+          <div className="text-red-600 text-4xl mb-4">⚠️</div>
+          <h1 className="text-xl font-bold text-gray-900 mb-4">Authentication Error</h1>
+          <p className="text-gray-600 mb-4">{authError}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     )
   }
