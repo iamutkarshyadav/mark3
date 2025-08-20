@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/hooks/useAuth'
 import PostsList from './PostsList'
 import CreatePost from './CreatePost'
 import SearchComponent from './SearchComponent'
