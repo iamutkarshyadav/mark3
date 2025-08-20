@@ -104,25 +104,47 @@ export default function AuthForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-lg shadow-lg p-6">
-        <h1 className="text-3xl font-bold text-center mb-6 text-gray-900">
-          SocialConnect
-        </h1>
-        
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      <div className="w-full max-w-md bg-white rounded-xl shadow-2xl p-8 border border-gray-100">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span className="text-white text-2xl font-bold">SC</span>
+          </div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            SocialConnect
+          </h1>
+          <p className="text-gray-600 text-sm">Connect, Share, Engage</p>
+        </div>
+
         <div className="mb-6">
-          <div className="flex border-b">
+          <div className="flex bg-gray-100 rounded-lg p-1">
             <button
-              className={`flex-1 py-2 text-center ${isLogin ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500'}`}
-              onClick={() => setIsLogin(true)}
+              className={`flex-1 py-2 px-4 text-center text-sm font-medium rounded-md transition-all ${
+                isLogin
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+              onClick={() => {
+                setIsLogin(true)
+                setError('')
+                setMessage('')
+              }}
             >
-              Login
+              🔑 Login
             </button>
             <button
-              className={`flex-1 py-2 text-center ${!isLogin ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500'}`}
-              onClick={() => setIsLogin(false)}
+              className={`flex-1 py-2 px-4 text-center text-sm font-medium rounded-md transition-all ${
+                !isLogin
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+              onClick={() => {
+                setIsLogin(false)
+                setError('')
+                setMessage('')
+              }}
             >
-              Sign Up
+              👤 Sign Up
             </button>
           </div>
         </div>
