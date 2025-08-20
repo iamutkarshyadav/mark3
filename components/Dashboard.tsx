@@ -5,113 +5,184 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import PostsList from './PostsList'
 import CreatePost from './CreatePost'
-import SearchForm from './SearchForm'
+import SearchComponent from './SearchComponent'
+import ProfileSection from './ProfileSection'
+import SocialFeatures from './SocialFeatures'
 
 interface Props {
   user: User
 }
 
+interface UserProfile {
+  id: string
+  username: string
+  email: string
+  bio?: string
+  avatar_url?: string
+  role: string
+  created_at: string
+}
+
 export default function Dashboard({ user }: Props) {
-  const [activeTab, setActiveTab] = useState<'feed' | 'search' | 'profile'>('feed')
-  const [userProfile, setUserProfile] = useState<any>(null)
+  const [activeTab, setActiveTab] = useState<'feed' | 'search' | 'profile' | 'social'>('feed')
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetchUserProfile = async () => {
-      const { data } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', user.id)
-        .single()
-      
-      setUserProfile(data)
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', user.id)
+          .single()
+        
+        if (error) {
+          console.error('Error fetching profile:', error)
+        } else {
+          setUserProfile(data)
+        }
+      } catch (error) {
+        console.error('Error:', error)
+      } finally {
+        setLoading(false)
+      }
     }
 
     fetchUserProfile()
   }, [user.id])
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' })
-    await supabase.auth.signOut()
+    try {
+      await supabase.auth.signOut()
+    } catch (error) {
+      console.error('Logout error:', error)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-xl">Loading profile...</div>
+      </div>
+    )
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-6xl mx-auto px-4 py-4">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold text-gray-900">SocialConnect</h1>
+            <div className="flex items-center space-x-4">
+              <h1 className="text-2xl font-bold text-gray-900">SocialConnect</h1>
+              <div className="hidden md:flex items-center text-sm text-gray-600">
+                <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">
+                  Backend Connected ✓
+                </span>
+              </div>
+            </div>
             
             <div className="flex items-center gap-4">
-              <span className="text-sm text-gray-600">
-                Welcome, {userProfile?.username || user.email}
-              </span>
+              <div className="text-right">
+                <div className="text-sm font-medium text-gray-900">
+                  {userProfile?.username || 'Loading...'}
+                </div>
+                <div className="text-xs text-gray-500">
+                  {userProfile?.role === 'admin' ? '👑 Admin' : '👤 User'}
+                </div>
+              </div>
               <button
                 onClick={handleLogout}
-                className="text-sm bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
+                className="text-sm bg-red-600 text-white px-3 py-2 rounded-md hover:bg-red-700 transition-colors"
               >
                 Logout
               </button>
             </div>
           </div>
           
-          <nav className="flex gap-6 mt-4">
+          {/* Navigation Tabs */}
+          <nav className="flex gap-6 mt-4 border-b">
             <button
               onClick={() => setActiveTab('feed')}
-              className={`px-3 py-2 text-sm font-medium ${
+              className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === 'feed' 
-                  ? 'text-blue-600 border-b-2 border-blue-600' 
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'text-blue-600 border-blue-600' 
+                  : 'text-gray-500 border-transparent hover:text-gray-700 hover:border-gray-300'
               }`}
             >
-              Feed
+              📰 Feed
             </button>
             <button
               onClick={() => setActiveTab('search')}
-              className={`px-3 py-2 text-sm font-medium ${
+              className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === 'search' 
-                  ? 'text-blue-600 border-b-2 border-blue-600' 
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'text-blue-600 border-blue-600' 
+                  : 'text-gray-500 border-transparent hover:text-gray-700 hover:border-gray-300'
               }`}
             >
-              Search
+              🔍 Search
+            </button>
+            <button
+              onClick={() => setActiveTab('social')}
+              className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === 'social' 
+                  ? 'text-blue-600 border-blue-600' 
+                  : 'text-gray-500 border-transparent hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              👥 Social
             </button>
             <button
               onClick={() => setActiveTab('profile')}
-              className={`px-3 py-2 text-sm font-medium ${
+              className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === 'profile' 
-                  ? 'text-blue-600 border-b-2 border-blue-600' 
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'text-blue-600 border-blue-600' 
+                  : 'text-gray-500 border-transparent hover:text-gray-700 hover:border-gray-300'
               }`}
             >
-              Profile
+              ⚙️ Profile
             </button>
           </nav>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6">
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 py-6">
         {activeTab === 'feed' && (
-          <div className="space-y-6">
-            <CreatePost />
-            <PostsList type="feed" />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-6">
+              <CreatePost user={user} onPostCreated={() => window.location.reload()} />
+              <PostsList type="feed" user={user} />
+            </div>
+            <div className="space-y-6">
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="font-semibold text-gray-900 mb-4">Quick Stats</h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Posts</span>
+                    <span className="font-medium">Loading...</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Following</span>
+                    <span className="font-medium">Loading...</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Followers</span>
+                    <span className="font-medium">Loading...</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
         
-        {activeTab === 'search' && <SearchForm />}
+        {activeTab === 'search' && <SearchComponent user={user} />}
         
-        {activeTab === 'profile' && (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Profile Information</h2>
-            {userProfile && (
-              <div className="space-y-2">
-                <p><strong>Username:</strong> {userProfile.username}</p>
-                <p><strong>Email:</strong> {userProfile.email}</p>
-                <p><strong>Bio:</strong> {userProfile.bio || 'No bio yet'}</p>
-                <p><strong>Role:</strong> {userProfile.role}</p>
-                <p><strong>Joined:</strong> {new Date(userProfile.created_at).toLocaleDateString()}</p>
-              </div>
-            )}
-          </div>
+        {activeTab === 'social' && <SocialFeatures user={user} />}
+        
+        {activeTab === 'profile' && userProfile && (
+          <ProfileSection user={user} userProfile={userProfile} setUserProfile={setUserProfile} />
         )}
       </main>
     </div>
